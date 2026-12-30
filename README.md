@@ -1,19 +1,38 @@
 # CipherLayer
 
-A Chrome extension that keeps sensitive-looking values out of AI chats. It finds things like PAN and Aadhaar numbers, phone numbers, emails, card numbers, passwords and addresses in what you type into ChatGPT, Claude or Gemini, and replaces each one with a placeholder such as `<PAN_1a2b3c4d>` **before the message leaves your browser**. The AI works with the placeholder and never receives the original value.
+**A privacy firewall for AI chats.** CipherLayer is a Chrome extension that catches sensitive values (PAN and Aadhaar numbers, phone numbers, emails, card numbers, passwords, addresses) in what you type into ChatGPT, Claude or Gemini, and swaps each one for a placeholder such as `<PAN_1a2b3c4d>` **before the message leaves your browser**. The AI works with the placeholder and never receives the original value.
 
-| | |
-|---|---|
-| Version | 0.1.0 (`package.json`), unreleased |
-| Status | Working prototype. Not published to any store. Self-assessed for security, **not independently reviewed** |
-| Platform | Google Chrome, Manifest V3. Developed and tested on Chrome 153 on Windows 11 |
-| Sites | `chatgpt.com`, `chat.openai.com`, `claude.ai`, `gemini.google.com` |
-| Runtime dependencies | None. Seven development dependencies (build and test tooling only) |
-| License | Not specified. `package.json` has `"private": true` and there is no LICENSE file |
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
+![Chrome](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4?logo=googlechrome&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-528%20passing-brightgreen)
+![Runtime deps](https://img.shields.io/badge/runtime%20dependencies-0-blue)
+![Status](https://img.shields.io/badge/status-working%20prototype-orange)
+
+<!-- Add a short demo GIF here: type a PAN into Gemini, show the "Protected" toast and the placeholder in the sent message. -->
+<!-- ![CipherLayer demo](docs/demo.gif) -->
 
 ## What problem it solves
 
-People paste private information into AI assistants: identity numbers, account details, credentials, addresses. Once sent, that data sits on the provider's servers. CipherLayer changes the request on your machine, so the provider only ever sees placeholders. The design intent is written up in [`CipherLayer.md`](CipherLayer.md); that document is a vision, not a description of what is implemented (see [Project status](#project-status)).
+People paste private information into AI assistants: identity numbers, account details, credentials, addresses. Once sent, that data sits on the provider's servers. CipherLayer rewrites the request on your own machine, so the provider only ever sees placeholders. The design vision is in [`CipherLayer.md`](CipherLayer.md); that document describes the full plan, not only what is built (see [Project status](#project-status)).
+
+## Highlights
+
+- **Works at the network layer, not the text box.** It intercepts the site's own `fetch` and XHR prompt requests, including Gemini's form-encoded format, and rewrites them in place.
+- **Fails closed.** If anything goes wrong (an error, a timeout, a body it can't read, a message that's too large), the send is blocked until you choose "Send unprotected".
+- **Validated detection.** 14 data types, with checksum validation where one exists (Verhoeff for Aadhaar, Luhn for card numbers) and entropy checks for secrets without a fixed format.
+- **Real cryptography.** Deterministic placeholders from HMAC-SHA256 with a per-install key; stored values encrypted with AES-256-GCM; both keys are non-extractable Web Crypto keys.
+- **Tested like a security tool.** 528 unit and integration tests, plus a separate pentest harness for detector evasion, detector timing (denial of service) and placeholder collision statistics.
+- **Zero runtime dependencies.**
+
+## Tech stack
+
+| Area | Technology |
+|---|---|
+| Language | TypeScript |
+| Platform | Chrome extension, Manifest V3 (service worker, isolated and main-world content scripts) |
+| Build | Vite + @crxjs/vite-plugin |
+| Crypto | Web Crypto API (AES-256-GCM, HMAC-SHA256) |
+| Testing | Vitest, fake-indexeddb |
 
 ## How it works
 
@@ -139,3 +158,13 @@ There is no contributing guide yet. The one rule the project follows: **document
 | Store release, license, independent security review | Not done |
 
 The list of open security items is in [docs/security/pentest-report.md](docs/security/pentest-report.md); documentation gaps are in [docs/documentation-audit.md](docs/documentation-audit.md).
+
+## At a glance
+
+| | |
+|---|---|
+| Version | 0.1.0, unreleased |
+| Status | Working prototype, not yet on the Chrome Web Store. Security self-assessed, not independently reviewed |
+| Platform | Google Chrome, Manifest V3. Developed and tested on Chrome 153, Windows 11 |
+| Sites | `chatgpt.com`, `chat.openai.com`, `claude.ai`, `gemini.google.com` |
+| License | Not chosen yet (no LICENSE file) |
